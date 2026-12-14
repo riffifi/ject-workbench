@@ -5,6 +5,7 @@ import "./controller" as controller
 import "./theme" as theme
 import "./view" as view
 import "./demo" as demo
+import "./markdown" as markdown
 
 let args = system.args()
 if len(args) > 0 and args[0] == "--smoke"
@@ -26,7 +27,7 @@ fn launch(args)
     let on_event = nil
     try
         let db = storage.load(path)
-        on_event = controller.create(db, fn(next) -> storage.store(path, next))
+        on_event = controller.create(db, fn(next) -> storage.store(path, next), markdown.read, markdown.write_new)
     catch err
         startup_error = "Unable to open workspace: " + to_string(err)
     end

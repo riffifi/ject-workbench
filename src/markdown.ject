@@ -1,0 +1,60 @@
+import "io" as io
+import "system" as system
+
+const MAX_BYTES = 262144
+
+fn basename(path)
+    let parts = split(path, "/")
+    let name = parts[len(parts) - 1]
+    let sections = split(name, ".")
+    if len(sections) > 1 and sections[len(sections) - 1].lower() in ["md", "markdown"]
+        let stem = []
+        let i = 0
+        while i < len(sections) - 1
+            stem.push(sections[i])
+            i += 1
+        end
+        name = join(stem, ".")
+    end
+    let clean = name.trim()
+    if clean == ""
+        return "Imported note"
+    end
+    return clean
+end
+
+export fn read(path)
+    if not io.is_file(path)
+        throw "Select a regular Markdown file"
+    end
+    let data = system.run_process("iconv", ["-f", "UTF-8", "-t", "UTF-8", "--", path],
+                                  timeout_ms=5000, max_output_bytes=MAX_BYTES)
+    if not data.success
+        throw "Markdown must be readable, valid UTF-8 text"
+    end
+    return {title: basename(path), body: data.stdout}
+end
+
+# Hard-link a closed, private staging file to the destination. GNU ln -T,
+# without --force, never replaces a path (even a symlink or a raced creation).
+export fn write_new(path, body)
+    let temp = system.run_process("mktemp", ["--", path + ".tmp.XXXXXXXX"], timeout_ms=5000)
+    if not temp.success
+        throw "Could not create a temporary file beside the export destination"
+    end
+    let staging = temp.stdout.trim()
+    try
+        io.write_file(staging, body)
+        let exported = system.run_process("ln", ["-T", "--", staging, path], timeout_ms=5000)
+        if not exported.success
+            throw "Could not export. The destination may already exist or be unwritable; choose a different filename."
+        end
+    catch err
+        if io.is_file(staging)
+            io.remove_file(staging)
+        end
+        throw err
+    end
+    io.remove_file(staging)
+    return true
+end

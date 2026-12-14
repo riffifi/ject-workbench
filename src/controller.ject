@@ -44,8 +44,8 @@ fn save(state, values, persist, closing)
     end
 end
 
-export fn create(db, persist)
-    let state = {db: db, rows: db.notes, id: nil, title: "", body: "", closing: false}
+export fn create(db, persist, import_markdown=nil, export_markdown=nil)
+    let state = {db: db, rows: db.notes, id: nil, title: "", body: "", closing: false, picker: ""}
     return fn(event)
         let id = event.id
         let kind = event.kind
@@ -55,8 +55,55 @@ export fn create(db, persist)
 
         let values = event.values
         let dirty = values.title != state.title or values.body != state.body
+        if kind == "file-dialog"
+            if state.picker == "" or id != state.picker
+                return []
+            end
+            state.picker = ""
+            if not event.accepted or event.text == ""
+                return []
+            end
+            if id == "import-markdown"
+                if dirty
+                    return [{id: "status", text: "Save or discard your pending edits before importing."}]
+                end
+                try
+                    let imported = import_markdown(event.text)
+                    state.id = nil
+                    state.title = ""
+                    state.body = ""
+                    return [list_patch(state.rows, nil), {id: "title", text: imported.title},
+                            {id: "body", text: imported.body}, {id: "preview", markdown: imported.body},
+                            {id: "status", text: "Imported as a new draft · Save to keep it"}]
+                catch err
+                    return [{id: "status", text: "Could not import: " + to_string(err)}]
+                end
+            end
+            try
+                export_markdown(event.text, values.body)
+                return [{id: "status", text: "Exported Markdown · Notebook unchanged"}]
+            catch err
+                return [{id: "status", text: "Could not export: " + to_string(err)}]
+            end
+        end
         if kind == "action"
-            if id == "menu-find"
+            if id == "menu-import" and import_markdown != nil
+                if dirty
+                    return [{id: "status", text: "Save or discard your pending edits before importing."}]
+                elseif state.picker != "" or state.closing
+                    return []
+                end
+                state.picker = "import-markdown"
+                return [{action: "file-dialog", id: state.picker, mode: "open", title: "Import Markdown",
+                         filter: "Markdown files (*.md *.markdown)"}]
+            elseif id == "menu-export" and export_markdown != nil
+                if state.picker != "" or state.closing
+                    return []
+                end
+                state.picker = "export-markdown"
+                return [{action: "file-dialog", id: state.picker, mode: "save", title: "Export Markdown",
+                         filter: "Markdown files (*.md)", suffix: "md"}]
+            elseif id == "menu-find"
                 return [{id: "search", focus: true}]
             elseif id == "menu-close"
                 kind = "close-request"

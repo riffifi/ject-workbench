@@ -33,6 +33,9 @@ export fn main(labels=[], selected=-1, title="", body="", status="Ready · Selec
             {id: "menu-new", text: "&New note", shortcut: "Ctrl+N"},
             {id: "menu-save", text: "&Save note", shortcut: "Ctrl+S"},
             {separator: true},
+            {id: "menu-import", text: "&Import Markdown…"},
+            {id: "menu-export", text: "&Export Markdown…"},
+            {separator: true},
             {id: "menu-close", text: "&Close window", shortcut: "Ctrl+W"}
         ]},
         {title: "&Edit", items: [
