@@ -1,49 +1,59 @@
 # Ject Workbench
 
 ![Ject Workbench showing the notes sidebar, Markdown editor and live preview](docs/workbench.png)
-A small offline Markdown notebook written in Ject, with Qt Widgets through JQt.
-Use the left pane to find notes by title or contents, edit in the middle, and
-see a live Markdown preview on the right.
 
-## Run (Linux)
+An offline Markdown notebook written in Ject, with native Qt Widgets through
+JQt. Find notes by title or contents on the left, edit in the middle, and
+see the live Markdown preview on the right. The app theme is embedded, so
+it does not depend on the working directory or an external stylesheet.
 
-Prerequisites: Ject 1.0, Python 3.10+ with PySide6, and GNU coreutils.
-Clone the Workbench and JQt side by side. The Ject dependency is locked to
-the same JQt revision as the Qt host checked out below.
+## Run on Linux
+
+Install Ject 1.0, Rust/Cargo, a C++17 toolchain and pkg-config, and the Qt 6
+Widgets development libraries. For example, Qt 6 is available on Debian or
+Ubuntu as `qt6-base-dev`. GNU coreutils is needed for atomic note saves.
 
 ```sh
-git clone https://github.com/riffifi/jqt
-git -C jqt checkout --detach 03c8eeffa3986b5ea7b42551066774e2bd1677ab
 git clone https://github.com/riffifi/ject-workbench
 cd ject-workbench
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install -r ../jqt/requirements.txt
 ject install --locked
-python3 workbench.py
+ject run
 # Optional: a different workspace file in an existing directory
-python3 workbench.py "$HOME/my-notes.json"
+ject run -- "$HOME/my-notes.json"
 ```
 
-The notebook saves only when you select **Save**. Switching notes or starting
-a new one refuses to overwrite unsaved edits. **Discard edits** restores the
-last saved contents without modifying the workspace. Save before closing;
-this version does not prompt on window close.
+Ject builds the Qt bridge when required, using the system Qt libraries. No
+Python, separate Qt-host checkout, launcher, or manual CMake build is needed.
+The application manifest explicitly trusts its pinned native JQt dependency.
+Review that pin before running, as native code executes with your permissions.
+In your own app, inspect JQt first, then authorize it with `ject native trust jqt`.
 
-The default workspace is workbench-notes.json in the launch directory.
-Saves stage a private temporary file and use a same-directory atomic replace.
-An invalid workspace is displayed as an error and never silently overwritten.
-Use one process per workspace; concurrent editing isn't supported.
+Use **Save note** to persist your edits. Switching notes or starting a new
+one refuses to overwrite unsaved edits. **Discard edits** restores the last
+saved contents without changing the workspace. Save before closing; this
+version does not prompt on window close.
+
+The default workspace is `workbench-notes.json`, relative to the directory
+from which you launched Ject. Saves stage a private temporary file and use a
+same-directory atomic replace. An invalid workspace produces an error window
+rather than being overwritten. Run only one process per workspace.
 
 ## Tests
 
-Run `ject test`. Tests cover note creation and updates, search, validation,
-dirty-edit safeguards, preview updates, and save failures.
-
-With PySide6 installed and JQt cloned alongside, run the real Qt widget test:
-
 ```sh
-QT_QPA_PLATFORM=offscreen PYTHONPATH=../jqt python3 tests/qt_smoke.py "$(command -v ject)"
+ject test
+QT_QPA_PLATFORM=offscreen ject run -- --smoke
 ```
 
-Pass a PNG path as a second argument to capture the populated test window.
+Model and controller tests cover creation, updates, search, validation,
+dirty-edit guards, preview patches, and save failures. The offscreen smoke
+uses real Qt Widgets and checks that the Qt ready callback returns to Ject
+and closes the application.
+
+To regenerate the README image using the real Workbench UI and sample notes:
+
+```sh
+QT_QPA_PLATFORM=offscreen ject run -- --capture docs/workbench.png
+```
+
+The capture is opt-in and does not open or modify your notebook.
