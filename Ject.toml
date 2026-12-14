@@ -1,0 +1,8 @@
+[package]
+name = "ject-workbench"
+version = "0.1.0"
+edition = "2026"
+entry = "src/main.ject"
+
+[dependencies]
+jqt = { git = "https://github.com/riffifi/jqt", rev = "03c8eeffa3986b5ea7b42551066774e2bd1677ab" }
