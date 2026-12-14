@@ -68,6 +68,22 @@ to the saved contents clears the unsaved indicator; exporting does not.
 
 ![Workbench status bar showing unsaved edits and 41 words](docs/status-bar.png)
 
+### Heading outline
+
+The outline is hidden until you choose **Edit → Toggle heading outline**
+or press **Ctrl+Shift+O**. Use **↑/↓** to select a heading and **Enter** to
+move the caret to its source line. Duplicate titles are disambiguated by
+line number. Jumping only moves the caret and focus; it does not change,
+save, or discard the note, and Undo history remains available.
+
+The outline recognizes top-level ATX lines (such as `## Route notes`) and
+single-line Setext headings (underlined with `=` or `-`). It skips Markdown
+top-level backtick and tilde fenced blocks and recognizes LF, CRLF and CR
+line endings. It does not attempt full CommonMark parsing of nested blocks
+or multi-line Setext headings. At most the first 500 headings are shown.
+
+![Workbench outline jumping to a duplicate heading in an unsaved article](docs/outline.png)
+
 ## Tests
 
 ```sh
