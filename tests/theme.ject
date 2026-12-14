@@ -1,0 +1,5 @@
+import "../src/theme" as theme
+
+assert("QWidget#toolbar" in theme.CSS)
+assert("QPushButton#save" in theme.CSS)
+assert("QTextBrowser#preview" in theme.CSS)
