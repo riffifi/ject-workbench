@@ -37,6 +37,8 @@ fn launch(args)
             qt.label("hint", "Your workspace file was not changed. Correct the file or launch with another path.")
         ])}, stylesheet=theme.CSS)
     else
-        qt.run(view.main(), on_event, stylesheet=theme.CSS)
+        let spec = view.main()
+        spec.confirm_close = true
+        qt.run(spec, on_event, stylesheet=theme.CSS)
     end
 end

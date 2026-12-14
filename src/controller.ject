@@ -20,8 +20,32 @@ fn list_patch(rows, current)
     return {id: "notes", items: titles(rows), selected: selected}
 end
 
+fn save(state, values, persist, closing)
+    try
+        let updated = notes.save_note(state.db, state.id, values.title, values.body)
+        persist(updated)
+        if state.id == nil
+            state.id = state.db.next_id
+        end
+        state.db = updated
+        for note in updated.notes
+            if note.id == state.id
+                state.title = note.title
+                state.body = note.body
+            end
+        end
+        if closing
+            return [{action: "close"}]
+        end
+        state.rows = notes.search(updated, values.search)
+        return [list_patch(state.rows, state.id), {id: "title", text: state.title}, {id: "status", text: "Saved to workspace"}]
+    catch err
+        return [{id: "status", text: "Could not save: " + to_string(err)}]
+    end
+end
+
 export fn create(db, persist)
-    let state = {db: db, rows: db.notes, id: nil, title: "", body: ""}
+    let state = {db: db, rows: db.notes, id: nil, title: "", body: "", closing: false}
     return fn(event)
         let id = event.id
         let kind = event.kind
@@ -31,7 +55,29 @@ export fn create(db, persist)
 
         let values = event.values
         let dirty = values.title != state.title or values.body != state.body
-        if id == "search" and kind == "change"
+        if kind == "close-request"
+            if not dirty
+                return [{action: "close"}]
+            end
+            if state.closing
+                return []
+            end
+            state.closing = true
+            return [{action: "confirm", id: "close-confirm", title: "Unsaved note",
+                     text: "Save your changes before closing Ject Workbench?",
+                     buttons: ["save", "discard", "cancel"], default: "cancel"}]
+        elseif kind == "confirm" and id == "close-confirm" and state.closing
+            state.closing = false
+            if event.text == "discard"
+                return [{action: "close"}]
+            elseif event.text == "save"
+                if not dirty
+                    return [{action: "close"}]
+                end
+                return save(state, values, persist, true)
+            end
+            return [{id: "status", text: "Kept your unsaved changes"}]
+        elseif id == "search" and kind == "change"
             state.rows = notes.search(state.db, values.search)
             return [list_patch(state.rows, state.id)]
         elseif id == "body" and kind == "change"
@@ -64,24 +110,7 @@ export fn create(db, persist)
             if not dirty
                 return [{id: "status", text: "No unsaved changes"}]
             end
-            try
-                let updated = notes.save_note(state.db, state.id, values.title, values.body)
-                persist(updated)
-                if state.id == nil
-                    state.id = state.db.next_id
-                end
-                state.db = updated
-                for note in updated.notes
-                    if note.id == state.id
-                        state.title = note.title
-                        state.body = note.body
-                    end
-                end
-                state.rows = notes.search(updated, values.search)
-                return [list_patch(state.rows, state.id), {id: "title", text: state.title}, {id: "status", text: "Saved to workspace"}]
-            catch err
-                return [{id: "status", text: "Could not save: " + to_string(err)}]
-            end
+            return save(state, values, persist, false)
         end
         return []
     end
