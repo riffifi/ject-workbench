@@ -59,6 +59,15 @@ from which you launched Ject. Saves stage a private temporary file and use a
 same-directory atomic replace. An invalid workspace produces an error window
 rather than being overwritten. Run only one process per workspace.
 
+### Native status bar
+
+The bottom bar keeps the last action message on the left and the current
+save state and word count on the right. It counts whitespace-delimited
+tokens in the Markdown source, excluding the note title. Undoing edits back
+to the saved contents clears the unsaved indicator; exporting does not.
+
+![Workbench status bar showing unsaved edits and 41 words](docs/status-bar.png)
+
 ## Tests
 
 ```sh
