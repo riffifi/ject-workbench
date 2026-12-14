@@ -5,7 +5,7 @@ edition = "2026"
 entry = "src/main.ject"
 
 [dependencies]
-jqt = { git = "https://github.com/riffifi/jqt", rev = "9f95a44efcbde4ac1028d5927dc1f9537e45ae97" }
+jqt = { git = "https://github.com/riffifi/jqt", rev = "7763e0187e66f154a85313784bd9d132fdfbb856" }
 
 [security]
 trusted-native = ["jqt"]

@@ -10,7 +10,7 @@ it does not depend on the working directory or an external stylesheet.
 ## Run on Linux
 
 Install Ject 1.0, Rust/Cargo, a C++17 toolchain and pkg-config, and the Qt 6
-Widgets development libraries. For example, Qt 6 is available on Debian or
+Widgets development libraries, plus GNU coreutils and iconv. For example, Qt 6 is available on Debian or
 Ubuntu as `qt6-base-dev`. GNU coreutils is needed for atomic note saves.
 
 ```sh
@@ -36,6 +36,18 @@ toolbar and window close button.
 ![Native File menu showing New, Save, and Close shortcuts](docs/file-menu.png)
 
 The open menu is an offscreen Qt capture overlaid onto the actual app window.
+
+**File → Import Markdown** opens a UTF-8 Markdown file (up to 256 KiB)
+as a new unsaved draft, using its filename as the note title. Save or
+discard current edits before importing. **File → Export Markdown** writes
+the editor's current Markdown, including unsaved edits, to a new file.
+It never overwrites an existing path (including a link) and does not
+change or save the notebook. The destination filesystem must support
+hard links.
+
+![Qt Markdown import picker over Workbench](docs/file-dialog.png)
+
+Actual offscreen Qt picker and app captures composited to show the dialog.
 
 Use **Save note** to persist your edits. Switching notes or starting a new
 one refuses to overwrite unsaved edits. **Discard edits** restores the last
@@ -73,3 +85,10 @@ The capture is opt-in and does not open or modify your notebook.
 
 Offscreen captures of the actual Workbench and Qt dialog, overlaid so the
 modal is visible in the screenshot.
+
+
+For a manual end-to-end file-picker check, create a small Markdown text file,
+launch Workbench, then choose **File → Import Markdown** and select that file.
+Verify the draft and preview, choose **File → Export Markdown**, and use a
+different name. Compare the output, then close and select **Discard** to verify
+that exporting did not save the notebook.
