@@ -28,6 +28,15 @@ The application manifest explicitly trusts its pinned native JQt dependency.
 Review that pin before running, as native code executes with your permissions.
 In your own app, inspect JQt first, then authorize it with `ject native trust jqt`.
 
+Use the native menus or keyboard shortcuts: **Ctrl+N** for a new note,
+**Ctrl+S** to save, **Ctrl+F** to focus notebook search, and **Ctrl+W** to
+close the window. Menu actions follow the same unsaved-edit rules as the
+toolbar and window close button.
+
+![Native File menu showing New, Save, and Close shortcuts](docs/file-menu.png)
+
+The open menu is an offscreen Qt capture overlaid onto the actual app window.
+
 Use **Save note** to persist your edits. Switching notes or starting a new
 one refuses to overwrite unsaved edits. **Discard edits** restores the last
 saved contents without changing the workspace. Closing with unsaved edits asks whether to save, discard, or cancel. Cancel
