@@ -26,3 +26,29 @@ end
 let broken = controller.create(notes.empty(), fail)
 assert("Could not save" in broken(e("save","click","New","body"))[0].text)
 assert(broken({id:"",kind:"ready"})[0].items == [])
+
+fn decide(choice, title, body)
+    return {id:"close-confirm", kind:"confirm", text:choice, values:{title:title, body:body, search:""}}
+end
+
+let guarded = controller.create(notes.empty(), persist)
+assert(guarded(e("", "close-request", "", "")) == [{action:"close"}])
+let prompt = guarded(e("", "close-request", "Draft", "# New text"))[0]
+assert(prompt.action == "confirm" and prompt.default == "cancel")
+assert(prompt.buttons == ["save", "discard", "cancel"])
+assert(guarded(e("", "close-request", "Draft", "# New text")) == [])
+assert("Kept" in guarded(decide("cancel", "Draft", "# New text"))[0].text)
+assert(guarded(decide("discard", "Draft", "# New text")) == [])
+assert(len(saved) == 1)
+guarded(e("", "close-request", "Draft", "# New text"))
+assert(guarded(decide("discard", "Draft", "# New text")) == [{action:"close"}])
+assert(len(saved) == 1)
+guarded(e("", "close-request", "Draft", "# New text"))
+assert(guarded(decide("save", "Draft", "# New text")) == [{action:"close"}])
+assert(len(saved) == 2 and saved[1].notes[0].body == "# New text")
+
+let failed_close = controller.create(notes.empty(), fail)
+assert(failed_close(e("", "close-request", "Draft", "Unsaved"))[0].action == "confirm")
+let failure = failed_close(decide("save", "Draft", "Unsaved"))
+assert(len(failure) == 1 and failure[0].id == "status" and "Could not save" in failure[0].text)
+assert(failed_close(e("", "close-request", "Draft", "Unsaved"))[0].action == "confirm")
