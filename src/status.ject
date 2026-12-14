@@ -1,0 +1,40 @@
+import "io" as io
+
+# Unicode White_Space except ASCII space (already normalized).
+const WHITESPACE = io.parse_json("[\"\\t\",\"\\n\",\"\\u000b\",\"\\f\",\"\\r\",\"\\u0085\",\"\\u00a0\",\"\\u1680\",\"\\u2000\",\"\\u2001\",\"\\u2002\",\"\\u2003\",\"\\u2004\",\"\\u2005\",\"\\u2006\",\"\\u2007\",\"\\u2008\",\"\\u2009\",\"\\u200a\",\"\\u2028\",\"\\u2029\",\"\\u202f\",\"\\u205f\",\"\\u3000\"]")
+
+# Count whitespace-delimited tokens in the Markdown source (not its title).
+# Use native string operations so long notes don't run interpreted loops
+# over every character on each keypress.
+export fn word_count(text)
+    let normalized = text.trim()
+    if normalized == ""
+        return 0
+    end
+    for ch in WHITESPACE
+        if ch in normalized
+            normalized = replace(normalized, ch, " ")
+        end
+    end
+    while "  " in normalized
+        normalized = replace(normalized, "  ", " ")
+    end
+    return len(split(normalized, " "))
+end
+
+export fn words(text)
+    let count = word_count(text)
+    if count == 1
+        return "1 word"
+    end
+    return to_string(count) + " words"
+end
+
+export fn saved(has_note, dirty)
+    if dirty
+        return "● Unsaved edits"
+    elseif has_note
+        return "✓ Saved"
+    end
+    return "No unsaved edits"
+end

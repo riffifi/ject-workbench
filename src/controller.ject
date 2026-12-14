@@ -1,4 +1,5 @@
 import "./notes" as notes
+import "./status" as status
 
 fn titles(rows)
     let labels = []
@@ -46,7 +47,8 @@ end
 
 export fn create(db, persist, import_markdown=nil, export_markdown=nil)
     let state = {db: db, rows: db.notes, id: nil, title: "", body: "", closing: false, picker: ""}
-    return fn(event)
+    let stats = {body: "", saved: status.saved(false, false)}
+    fn handle(event)
         let id = event.id
         let kind = event.kind
         if kind == "ready"
@@ -141,9 +143,7 @@ export fn create(db, persist, import_markdown=nil, export_markdown=nil)
             state.rows = notes.search(state.db, values.search)
             return [list_patch(state.rows, state.id)]
         elseif id == "body" and kind == "change"
-            return [{id: "preview", markdown: values.body}, {id: "status", text: "Edited · Save to keep changes"}]
-        elseif id == "title" and kind == "change"
-            return [{id: "status", text: "Edited · Save to keep changes"}]
+            return [{id: "preview", markdown: values.body}]
         elseif id == "notes" and kind == "select"
             if dirty
                 return [list_patch(state.rows, state.id), {id: "status", text: "Save current changes before opening another note."}]
@@ -173,5 +173,35 @@ export fn create(db, persist, import_markdown=nil, export_markdown=nil)
             return save(state, values, persist, false)
         end
         return []
+    end
+
+    return fn(event)
+        let patches = handle(event)
+        if not has_key(event, "values")
+            return patches
+        end
+        let post_title = event.values.title
+        let post_body = event.values.body
+        for patch in patches
+            if has_key(patch, "action") and patch.action == "close"
+                return patches
+            elseif has_key(patch, "id") and has_key(patch, "text")
+                if patch.id == "title"
+                    post_title = patch.text
+                elseif patch.id == "body"
+                    post_body = patch.text
+                end
+            end
+        end
+        if post_body != stats.body
+            stats.body = post_body
+            patches.push({id:"word-count", text:status.words(post_body)})
+        end
+        let saved_text = status.saved(state.id != nil, post_title != state.title or post_body != state.body)
+        if saved_text != stats.saved
+            stats.saved = saved_text
+            patches.push({id:"saved-status", text:saved_text})
+        end
+        return patches
     end
 end

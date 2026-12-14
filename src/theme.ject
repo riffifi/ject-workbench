@@ -29,6 +29,10 @@ export const CSS = join([
     "QPushButton#save { background: #a4b4ff; color: #161c32; border: 1px solid #a4b4ff; }\n",
     "QPushButton#save:hover { background: #bfcbff; }\n",
     "QPushButton#save:pressed { background: #8fa2fc; }\n",
-    "QLabel#status { color: #a2adc6; padding: 5px 10px 7px; font-size: 12px; }\n",
+    "QStatusBar { background: #1b2030; border-top: 1px solid #30394d; }\n",
+    "QStatusBar::item { border: none; }\n",
+    "QLabel#status { background: transparent; color: #a2adc6; padding: 5px 10px 6px; font-size: 12px; }\n",
+    "QLabel#saved-status, QLabel#word-count { background: transparent; color: #bfcbff; padding: 4px 12px; font-size: 12px; }\n",
+    "QLabel#word-count { border-left: 1px solid #30394d; }\n",
     "QSplitter::handle { width: 5px; background: #151923; }\n",
 ], "")
