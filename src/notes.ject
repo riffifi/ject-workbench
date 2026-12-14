@@ -1,0 +1,61 @@
+# Notes model. Mutations return a new workspace; callers publish only after saving.
+export fn empty()
+    return {version: 1, next_id: 1, notes: []}
+end
+
+export fn validate(db)
+    if type_of(db) != "dictionary" or not has_key(db, "version") or db.version != 1 or not has_key(db, "next_id") or type_of(db.next_id) != "integer" or db.next_id < 1 or not has_key(db, "notes") or type_of(db.notes) != "array"
+        throw "Invalid notes workspace"
+    end
+    let seen = {}
+    for note in db.notes
+        if type_of(note) != "dictionary" or not has_key(note, "id") or type_of(note.id) != "integer" or note.id < 1 or note.id >= db.next_id or not has_key(note, "title") or type_of(note.title) != "string" or not has_key(note, "body") or type_of(note.body) != "string"
+            throw "Invalid note in workspace"
+        end
+        let key = to_string(note.id)
+        if has_key(seen, key)
+            throw "Duplicate note ID"
+        end
+        seen[key] = true
+    end
+    return db
+end
+
+export fn save_note(db, id, title, body)
+    let clean = title.trim()
+    if clean == ""
+        clean = "Untitled"
+    end
+    let notes = []
+    if id == nil
+        notes.push({id: db.next_id, title: clean, body: body})
+    end
+    let matched = id == nil
+    for note in db.notes
+        if note.id == id
+            notes.push({id: id, title: clean, body: body})
+            matched = true
+        else
+            notes.push(note)
+        end
+    end
+    if not matched
+        throw "That note no longer exists"
+    end
+    let next = db.next_id
+    if id == nil
+        next += 1
+    end
+    return {version: 1, next_id: next, notes: notes}
+end
+
+export fn search(db, query)
+    let q = query.trim().lower()
+    let result = []
+    for note in db.notes
+        if q == "" or q in note.title.lower() or q in note.body.lower()
+            result.push(note)
+        end
+    end
+    return result
+end

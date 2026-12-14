@@ -1,0 +1,50 @@
+import "jqt" as qt
+import "system" as system
+import "./storage" as storage
+import "./controller" as controller
+
+let args = system.args()
+let path = "workbench-notes.json"
+if len(args) > 0
+    path = args[0]
+end
+let startup_error = ""
+let on_event = nil
+try
+    let db = storage.load(path)
+    on_event = controller.create(db, fn(next) -> storage.store(path, next))
+catch err
+    startup_error = "Unable to open workspace: " + to_string(err)
+end
+
+if startup_error != ""
+    qt.run({title: "Ject Workbench", width: 760, height: 180, body: qt.column([
+        qt.label("error", startup_error),
+        qt.label("hint", "Your workspace file was not changed. Correct the file or launch with another path.")
+    ])})
+else
+    qt.run({title: "Ject Workbench", width: 1160, height: 700, body: qt.column([
+        qt.row([
+            qt.label("wordmark", "Ject Workbench"),
+            qt.stretch(qt.label("tagline", "Local Markdown notebook"), 1),
+            qt.button("new", "New note"), qt.button("discard", "Discard edits"), qt.button("save", "Save note")
+        ]),
+        qt.stretch(qt.splitter([
+            qt.stretch(qt.column([
+                qt.label("search_caption", "Notebook"),
+                qt.input("search", "", "Search titles and notes"),
+                qt.stretch(qt.listbox("notes"), 1)
+            ]), 24),
+            qt.stretch(qt.column([
+                qt.label("edit_caption", "Markdown editor"),
+                qt.input("title", "", "Note title"),
+                qt.stretch(qt.editor("body", ""), 1)
+            ]), 42),
+            qt.stretch(qt.column([
+                qt.label("preview_caption", "Live preview"),
+                qt.stretch(qt.preview("preview"), 1)
+            ]), 34)
+        ]), 1),
+        qt.label("status", "Ready · Select a note or write a new one")
+    ])}, on_event)
+end

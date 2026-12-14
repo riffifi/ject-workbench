@@ -1,0 +1,88 @@
+import "./notes" as notes
+
+fn titles(rows)
+    let labels = []
+    for note in rows
+        labels.push(note.title)
+    end
+    return labels
+end
+
+fn list_patch(rows, current)
+    let selected = -1
+    let i = 0
+    for note in rows
+        if note.id == current
+            selected = i
+        end
+        i += 1
+    end
+    return {id: "notes", items: titles(rows), selected: selected}
+end
+
+export fn create(db, persist)
+    let state = {db: db, rows: db.notes, id: nil, title: "", body: ""}
+    return fn(event)
+        let id = event.id
+        let kind = event.kind
+        if kind == "ready"
+            return [list_patch(state.rows, state.id)]
+        end
+
+        let values = event.values
+        let dirty = values.title != state.title or values.body != state.body
+        if id == "search" and kind == "change"
+            state.rows = notes.search(state.db, values.search)
+            return [list_patch(state.rows, state.id)]
+        elseif id == "body" and kind == "change"
+            return [{id: "preview", markdown: values.body}, {id: "status", text: "Edited · Save to keep changes"}]
+        elseif id == "title" and kind == "change"
+            return [{id: "status", text: "Edited · Save to keep changes"}]
+        elseif id == "notes" and kind == "select"
+            if dirty
+                return [list_patch(state.rows, state.id), {id: "status", text: "Save current changes before opening another note."}]
+            end
+            if event.index < 0 or event.index >= len(state.rows)
+                return []
+            end
+            let note = state.rows[event.index]
+            state.id = note.id
+            state.title = note.title
+            state.body = note.body
+            return [{id: "title", text: note.title}, {id: "body", text: note.body}, {id: "preview", markdown: note.body}, {id: "status", text: "Opened note"}]
+        elseif id == "new" and kind == "click"
+            if dirty
+                return [{id: "status", text: "Save current changes before starting another note."}]
+            end
+            state.id = nil
+            state.title = ""
+            state.body = ""
+            return [list_patch(state.rows, nil), {id: "title", text: ""}, {id: "body", text: ""}, {id: "preview", markdown: ""}, {id: "status", text: "New note"}]
+        elseif id == "discard" and kind == "click"
+            return [list_patch(state.rows, state.id), {id: "title", text: state.title}, {id: "body", text: state.body}, {id: "preview", markdown: state.body}, {id: "status", text: "Unsaved changes discarded"}]
+        elseif id == "save" and kind == "click"
+            if not dirty
+                return [{id: "status", text: "No unsaved changes"}]
+            end
+            try
+                let updated = notes.save_note(state.db, state.id, values.title, values.body)
+                persist(updated)
+                if state.id == nil
+                    state.id = state.db.next_id
+                end
+                state.db = updated
+                for note in updated.notes
+                    if note.id == state.id
+                        state.title = note.title
+                        state.body = note.body
+                    end
+                end
+                state.rows = notes.search(updated, values.search)
+                return [list_patch(state.rows, state.id), {id: "title", text: state.title}, {id: "status", text: "Saved to workspace"}]
+            catch err
+                return [{id: "status", text: "Could not save: " + to_string(err)}]
+            end
+        end
+        return []
+    end
+end

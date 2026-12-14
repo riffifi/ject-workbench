@@ -1,0 +1,34 @@
+import "io" as io
+import "system" as system
+import "./notes" as notes
+
+export fn load(path)
+    if not io.file_exists(path)
+        return notes.empty()
+    end
+    return notes.validate(io.parse_json(io.read_file(path)))
+end
+
+# Linux/POSIX package: create a private temporary file beside the target,
+# then replace it with same-filesystem rename (mv).
+export fn store(path, db)
+    let encoded = io.to_json(notes.validate(db))
+    let temp = system.run_process("mktemp", ["--", path + ".tmp.XXXXXXXX"], timeout_ms=5000)
+    if not temp.success
+        throw "Could not create a temporary workspace file"
+    end
+    let staging = temp.stdout.trim()
+    try
+        io.write_file(staging, encoded + "\n")
+        let moved = system.run_process("mv", ["-fT", "--", staging, path], timeout_ms=5000)
+        if not moved.success
+            throw "Could not replace the workspace file"
+        end
+    catch err
+        if io.is_file(staging)
+            io.remove_file(staging)
+        end
+        throw err
+    end
+    return true
+end
