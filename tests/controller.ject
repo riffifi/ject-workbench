@@ -1,0 +1,28 @@
+import "../src/notes" as notes
+import "../src/controller" as controller
+
+let saved = []
+fn persist(db)
+    saved.push(db)
+end
+let run = controller.create(notes.empty(), persist)
+assert(run({id:"", kind:"ready"})[0].items == [])
+fn e(id, kind, title, body, search="", index=-1)
+    return {id:id, kind:kind, index:index, values:{title:title, body:body, search:search}}
+end
+assert(run(e("body","change","","# Hello"))[0].markdown == "# Hello")
+assert("before" in run(e("new","click","","# Hello"))[0].text)
+assert(run(e("save","click","Draft","# Hello"))[0].items == ["Draft"])
+assert(len(saved) == 1 and saved[0].notes[0].body == "# Hello")
+assert(run(e("search","change","Draft","# Hello","none"))[0].items == [])
+assert(run(e("search","change","Draft","# Hello","HELLO"))[0].selected == 0)
+assert(run(e("new","click","Draft","# Hello"))[1].text == "")
+assert(run(e("notes","select","","","HELLO",0))[0].text == "Draft")
+assert(run(e("discard","click","Changed","changed"))[1].text == "Draft")
+
+fn fail(_db)
+    throw "test failure"
+end
+let broken = controller.create(notes.empty(), fail)
+assert("Could not save" in broken(e("save","click","New","body"))[0].text)
+assert(broken({id:"",kind:"ready"})[0].items == [])

@@ -1,0 +1,21 @@
+import "../src/notes" as notes
+
+let original = notes.empty()
+let db = notes.save_note(original, nil, " Ada ", "# testing")
+assert(original.notes == [])
+assert(db.notes == [{id: 1, title: "Ada", body: "# testing"}])
+db = notes.save_note(db, nil, "", "Second 📝")
+assert(db.next_id == 3)
+assert(notes.search(db, " TEST ")[0].title == "Ada")
+assert(notes.search(db, "📝")[0].title == "Untitled")
+assert(notes.search(db, "missing") == [])
+let changed = notes.save_note(db, 1, "Updated", "new")
+assert(changed.notes[1].body == "new" and db.notes[1].body == "# testing")
+assert(notes.validate(changed) == changed)
+let rejected = false
+try
+    notes.validate({version: 2, next_id: 1, notes: []})
+catch _e
+    rejected = true
+end
+assert(rejected)
