@@ -55,6 +55,19 @@ export fn create(db, persist)
 
         let values = event.values
         let dirty = values.title != state.title or values.body != state.body
+        if kind == "action"
+            if id == "menu-find"
+                return [{id: "search", focus: true}]
+            elseif id == "menu-close"
+                kind = "close-request"
+            elseif id == "menu-new"
+                id = "new"
+                kind = "click"
+            elseif id == "menu-save"
+                id = "save"
+                kind = "click"
+            end
+        end
         if kind == "close-request"
             if not dirty
                 return [{action: "close"}]

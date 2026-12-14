@@ -1,5 +1,11 @@
 export const CSS = join([
     "QMainWindow, QWidget { background: #151923; color: #e7eaf2; }\n",
+    "QMenuBar { padding: 3px 8px; border-bottom: 1px solid #30394d; }\n",
+    "QMenuBar::item { background: transparent; padding: 5px 11px; border-radius: 5px; }\n",
+    "QMenu { background: #202636; border: 1px solid #3a4760; padding: 5px; }\n",
+    "QMenu::item { padding: 7px 38px 7px 13px; border-radius: 4px; }\n",
+    "QMenuBar::item:selected, QMenu::item:selected { background: #344469; }\n",
+    "QMenu::separator { height: 1px; background: #3a4760; margin: 4px 8px; }\n",
     "QWidget#toolbar { background: #202636; border: 1px solid #30394d; border-radius: 12px; }\n",
     "QLabel#wordmark { background: transparent; color: #f2f5fc; font-size: 20px; font-weight: 700; padding: 7px 12px; }\n",
     "QLabel#tagline { background: transparent; color: #a2adc6; font-size: 12px; }\n",

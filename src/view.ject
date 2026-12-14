@@ -28,5 +28,16 @@ export fn main(labels=[], selected=-1, title="", body="", status="Ready · Selec
         qt.label("status", status)
     ])
     root.id = "workbench"
-    return {title: "Ject Workbench", width: 1160, height: 700, body: root}
+    let menus = [
+        {title: "&File", items: [
+            {id: "menu-new", text: "&New note", shortcut: "Ctrl+N"},
+            {id: "menu-save", text: "&Save note", shortcut: "Ctrl+S"},
+            {separator: true},
+            {id: "menu-close", text: "&Close window", shortcut: "Ctrl+W"}
+        ]},
+        {title: "&Edit", items: [
+            {id: "menu-find", text: "&Find notes", shortcut: "Ctrl+F"}
+        ]}
+    ]
+    return {title: "Ject Workbench", width: 1160, height: 700, body: root, menus: menus}
 end
