@@ -30,8 +30,8 @@ In your own app, inspect JQt first, then authorize it with `ject native trust jq
 
 Use **Save note** to persist your edits. Switching notes or starting a new
 one refuses to overwrite unsaved edits. **Discard edits** restores the last
-saved contents without changing the workspace. Save before closing; this
-version does not prompt on window close.
+saved contents without changing the workspace. Closing with unsaved edits asks whether to save, discard, or cancel. Cancel
+is the default, and a failed save keeps the note open.
 
 The default workspace is `workbench-notes.json`, relative to the directory
 from which you launched Ject. Saves stage a private temporary file and use a
@@ -57,3 +57,10 @@ QT_QPA_PLATFORM=offscreen ject run -- --capture docs/workbench.png
 ```
 
 The capture is opt-in and does not open or modify your notebook.
+
+### Unsaved changes
+
+![Native Save, Discard, and Cancel dialog over the Workbench](docs/close-confirmation.png)
+
+Offscreen captures of the actual Workbench and Qt dialog, overlaid so the
+modal is visible in the screenshot.

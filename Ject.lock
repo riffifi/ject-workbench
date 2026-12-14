@@ -10,8 +10,8 @@ native = false
 
 [[package]]
 name = "jqt"
-version = "0.3.0"
-source = "git+https://github.com/riffifi/jqt#dcb040d9317ff7d737329f256c093740ed843fbf"
-checksum = "c49bef7cab0616c8d365df515ee71bf4de8d29c0848014e714f6404a89c92f3f"
+version = "0.4.0"
+source = "git+https://github.com/riffifi/jqt#4d8e4e054705155e1df97c863ee1140026c21b80"
+checksum = "43b2a03292a97429cd24532a9a117d634fe8f75a0c422d51730c68ba514d4c39"
 dependencies = []
 native = true
