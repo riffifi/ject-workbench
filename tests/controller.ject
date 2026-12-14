@@ -52,3 +52,17 @@ assert(failed_close(e("", "close-request", "Draft", "Unsaved"))[0].action == "co
 let failure = failed_close(decide("save", "Draft", "Unsaved"))
 assert(len(failure) == 1 and failure[0].id == "status" and "Could not save" in failure[0].text)
 assert(failed_close(e("", "close-request", "Draft", "Unsaved"))[0].action == "confirm")
+
+let from_menu = []
+fn store_menu(db)
+    from_menu.push(db)
+end
+let menu = controller.create(notes.empty(), store_menu)
+assert(menu(e("menu-find", "action", "", "")) == [{id:"search", focus:true}])
+assert(menu(e("menu-close", "action", "", "")) == [{action:"close"}])
+assert("before starting" in menu(e("menu-new", "action", "Draft", "# Menu"))[0].text)
+assert(menu(e("menu-close", "action", "Draft", "# Menu"))[0].action == "confirm")
+assert("Kept" in menu(decide("cancel", "Draft", "# Menu"))[0].text)
+assert(menu(e("menu-save", "action", "Draft", "# Menu"))[2].text == "Saved to workspace")
+assert(from_menu[0].notes[0].body == "# Menu")
+assert(menu(e("menu-new", "action", "Draft", "# Menu"))[4].text == "New note")
