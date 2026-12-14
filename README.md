@@ -56,8 +56,19 @@ is the default, and a failed save keeps the note open.
 
 The default workspace is `workbench-notes.json`, relative to the directory
 from which you launched Ject. Saves stage a private temporary file and use a
-same-directory atomic replace. An invalid workspace produces an error window
-rather than being overwritten. Run only one process per workspace.
+same-directory atomic replace. Before reading a workspace, Workbench locks
+its canonical path until the process exits. If another Workbench already
+holds the lock, close that instance and try again. A failed open leaves the
+workspace file unchanged.
+
+On local Linux filesystems, relative paths and symlinks to existing files
+resolve to the same workspace. New workspaces are supported through symlinked
+parent directories; dangling file symlinks and hard-linked workspaces are
+rejected. The directory must be writable to create the adjacent hidden
+lock sidecar. Names ending in `.jqt-lock` or `.jqt-lock.rmlock` are
+reserved, including as export destinations. This protects cooperating Workbench instances,
+not older versions or external editors; network filesystems and mount aliases
+are not supported.
 
 ### Native status bar
 
@@ -89,6 +100,7 @@ or multi-line Setext headings. At most the first 500 headings are shown.
 ```sh
 ject test
 QT_QPA_PLATFORM=offscreen ject run -- --smoke
+bash tests/workspace-lock.sh
 ```
 
 Model and controller tests cover creation, updates, search, validation,
