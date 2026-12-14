@@ -110,3 +110,45 @@ assert(exports == [{path:"/copy.md", body:"# Draft"}] and len(notebook_writes) =
 exchange(e("menu-export", "action", "Imported", "# Draft"))
 assert("Could not export" in exchange(picker("export-markdown", true, "/existing.md", "Imported", "# Draft"))[0].text)
 assert(len(exports) == 1 and len(notebook_writes) == 0)
+
+fn label_patch(patches, id)
+    for p in patches
+        if has_key(p, "id") and p.id == id
+            return p.text
+        end
+    end
+    return nil
+end
+let tracked = controller.create(notes.save_note(notes.empty(), nil, "Existing", "three simple words"), persist)
+let opened = tracked(e("notes", "select", "", "", "", 0))
+assert(label_patch(opened, "saved-status") == "✓ Saved")
+assert(label_patch(opened, "word-count") == "3 words")
+let edited = tracked(e("body", "change", "Existing", "one"))
+assert(label_patch(edited, "saved-status") == "● Unsaved edits")
+assert(label_patch(edited, "word-count") == "1 word")
+assert(label_patch(edited, "status") == nil)
+assert(label_patch(tracked(e("body", "change", "Existing", "three simple words")), "saved-status") == "✓ Saved")
+assert(label_patch(tracked(e("title", "change", "Renamed", "three simple words")), "saved-status") == "● Unsaved edits")
+let cleared = tracked(e("body", "change", "Renamed", " \t\n"))
+assert(label_patch(cleared, "word-count") == "0 words")
+let discarded = tracked(e("discard", "click", "Renamed", " \t\n"))
+assert(label_patch(discarded, "saved-status") == "✓ Saved")
+assert(label_patch(discarded, "word-count") == "3 words")
+tracked(e("body", "change", "Existing", "new complete sentence"))
+let saved_stats = tracked(e("save", "click", "Existing", "new complete sentence"))
+assert(label_patch(saved_stats, "saved-status") == "✓ Saved")
+assert(label_patch(saved_stats, "status") == "Saved to workspace")
+
+let exchange_stats = controller.create(notes.empty(), store_exchange, read_exchange, write_exchange)
+exchange_stats(e("menu-import", "action", "", ""))
+let imported_stats = exchange_stats(picker("import-markdown", true, "/draft.md"))
+assert(label_patch(imported_stats, "saved-status") == "● Unsaved edits")
+assert(label_patch(imported_stats, "word-count") == "2 words")
+exchange_stats(e("menu-export", "action", "Imported", "# Markdown"))
+let exported_stats = exchange_stats(picker("export-markdown", true, "/unused.md", "Imported", "# Markdown"))
+assert(label_patch(exported_stats, "saved-status") == nil)
+assert(label_patch(exported_stats, "status") == "Exported Markdown · Notebook unchanged")
+let thrown_stats = controller.create(notes.empty(), fail)
+let save_error_stats = thrown_stats(e("save", "click", "Draft", "Unsaved note"))
+assert(label_patch(save_error_stats, "saved-status") == "● Unsaved edits")
+assert("Could not save" in label_patch(save_error_stats, "status"))

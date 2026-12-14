@@ -1,0 +1,11 @@
+import "../src/status" as status
+
+assert(status.words("") == "0 words")
+assert(status.words("  \t\r\n ") == "0 words")
+assert(status.words("café") == "1 word")
+assert(status.words("étude\t夜\r\n😀　финал") == "4 words")
+assert(status.words("one two three") == "3 words")
+assert(status.words("line\n\n two") == "2 words")
+assert(status.saved(false, false) == "No unsaved edits")
+assert(status.saved(true, false) == "✓ Saved")
+assert(status.saved(true, true) == "● Unsaved edits")
