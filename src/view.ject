@@ -1,0 +1,32 @@
+import "jqt" as qt
+
+export fn main(labels=[], selected=-1, title="", body="", status="Ready · Select a note or write a new one")
+    let toolbar = qt.row([
+            qt.label("wordmark", "Ject Workbench"),
+            qt.stretch(qt.label("tagline", "Local Markdown notebook"), 1),
+            qt.button("new", "New note"), qt.button("discard", "Discard edits"), qt.button("save", "Save note")
+    ])
+    toolbar.id = "toolbar"
+    let root = qt.column([
+        toolbar,
+        qt.stretch(qt.splitter([
+            qt.stretch(qt.column([
+                qt.label("search_caption", "Notebook"),
+                qt.input("search", "", "Search titles and notes"),
+                qt.stretch(qt.listbox("notes", labels, selected), 1)
+            ]), 24),
+            qt.stretch(qt.column([
+                qt.label("edit_caption", "Markdown editor"),
+                qt.input("title", title, "Note title"),
+                qt.stretch(qt.editor("body", body), 1)
+            ]), 42),
+            qt.stretch(qt.column([
+                qt.label("preview_caption", "Live preview"),
+                qt.stretch(qt.preview("preview", body), 1)
+            ]), 34)
+        ]), 1),
+        qt.label("status", status)
+    ])
+    root.id = "workbench"
+    return {title: "Ject Workbench", width: 1160, height: 700, body: root}
+end

@@ -1,0 +1,27 @@
+# Explicit screenshot fixture: uses the exact Workbench view and embedded theme.
+# It never reads or writes the notebook database.
+import "jqt" as qt
+import "./theme" as theme
+import "./view" as view
+
+export fn capture(target)
+    let title = "Weekend field notes"
+    let body = "# Weekend field notes\n\n**Saturday route**\n\n- Start at the riverside path\n- Take the camera\n- Compare café notes afterward\n\n> Good ideas usually show up halfway through the walk."
+    let spec = view.main([title, "Reading queue"], 0, title, body, "Opened note")
+    qt.run(spec, fn(_event) -> [{action: "capture", path: target}, {action: "close"}], stylesheet=theme.CSS)
+end
+
+export fn smoke()
+    let events = 0
+    fn on_event(event)
+        if event.kind == "ready"
+            events += 1
+            return [{action:"close"}]
+        end
+        return []
+    end
+    qt.run({title:"Workbench native ABI smoke", width:420, height:150,
+            body:qt.column([qt.label("result", "Native Qt ready")])}, on_event, stylesheet=theme.CSS)
+    assert(events == 1, "Qt ready callback was not delivered exactly once")
+    print "Workbench native Qt ABI round-trip passed"
+end
