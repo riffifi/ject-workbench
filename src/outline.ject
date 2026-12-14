@@ -1,0 +1,147 @@
+# Lightweight outline of top-level ATX and single-line Setext headings.
+const MAX_HEADINGS = 500
+const BACKTICK = "`"
+
+fn after_indent(raw)
+    let offset = 0
+    while offset < len(raw) and offset < 4 and char_at(raw, offset) == " "
+        offset += 1
+    end
+    if offset == 4 or (offset < len(raw) and char_at(raw, offset) == "\t")
+        return ""
+    end
+    if offset == 0
+        return raw
+    end
+    return substring(raw, offset, len(raw))
+end
+
+fn prefix(text, ch)
+    let n = 0
+    for current in split(text, "")
+        if current != ch
+            return n
+        end
+        n += 1
+    end
+    return n
+end
+
+fn atx(text, n)
+    if n > 6 or (len(text) > n and not (char_at(text, n) in [" ", "\t"]))
+        return nil
+    end
+    let name = substring(text, n, len(text)).trim()
+    let chars = split(name, "")
+    let end_at = len(chars)
+    while end_at > 0 and chars[end_at - 1] == "#"
+        end_at -= 1
+    end
+    if end_at < len(chars)
+        if end_at == 0
+            name = ""
+        elseif chars[end_at - 1] in [" ", "\t"]
+            name = substring(name, 0, end_at).trim()
+        end
+    end
+    return name
+end
+
+fn paragraph_candidate(text)
+    let first = char_at(text, 0)
+    if first in ["<", ">", "#", "-", "*", "+", BACKTICK, "~", "["]
+        return false
+    end
+    if first in "0123456789"
+        let digits = 0
+        for c in split(text, "")
+            if not (c in "0123456789")
+                if c in [".", ")"] and digits + 1 < len(text) and char_at(text, digits + 1) in [" ", "\t"]
+                    return false
+                end
+                break
+            end
+            digits += 1
+        end
+    end
+    return true
+end
+
+export fn headings(source)
+    let normalized = replace(replace(source, "\r\n", "\n"), "\r", "\n")
+    let result = []
+    let line = 0
+    let fence = ""
+    let fence_size = 0
+    let previous = ""
+    let previous_line = 0
+    for raw in split(normalized, "\n")
+        line += 1
+        let text = after_indent(raw)
+        if text == ""
+            previous = ""
+            continue
+        end
+        let first = char_at(text, 0)
+        if fence != ""
+            if first == fence
+                let n = prefix(text, first)
+                if n >= fence_size and substring(text, n, len(text)).trim() == ""
+                    fence = ""
+                end
+            end
+            previous = ""
+            continue
+        end
+        if first in [BACKTICK, "~"]
+            let n = prefix(text, first)
+            if n >= 3
+                let tail = substring(text, n, len(text))
+                if first == "~" or not (BACKTICK in tail)
+                    fence = first
+                    fence_size = n
+                    previous = ""
+                    continue
+                end
+            end
+        end
+        if first == "#"
+            let n = prefix(text, "#")
+            let name = atx(text, n)
+            previous = ""
+            if name != nil
+                result.push({line:line, level:n, text:name})
+            end
+        elseif previous != "" and first in ["=", "-"] and prefix(text, first) == len(text.trim())
+            let level = 2
+            if first == "="
+                level = 1
+            end
+            result.push({line:previous_line, level:level, text:previous})
+            previous = ""
+        elseif text.trim() != "" and paragraph_candidate(text)
+            previous = text.trim()
+            previous_line = line
+        else
+            previous = ""
+        end
+        if len(result) >= MAX_HEADINGS
+            return result
+        end
+    end
+    return result
+end
+
+export fn labels(entries)
+    let items = []
+    for entry in entries
+        let title = entry.text
+        if title == ""
+            title = "(untitled heading)"
+        elseif len(title) > 160
+            title = substring(title, 0, 157) + "…"
+        end
+        items.push(repeat("  ", entry.level - 1) + title + "   · " + to_string(entry.line))
+    end
+    return items
+end

@@ -2,6 +2,11 @@ import "jqt" as qt
 import "./status" as stats
 
 export fn main(labels=[], selected=-1, title="", body="", status="Ready · Select a note or write a new one")
+    let outline_heading = qt.label("outline-heading", "Outline · Enter jumps")
+    outline_heading.visible = false
+    let outline_list = qt.stretch(qt.listbox("outline"), 1)
+    outline_list.visible = false
+    outline_list.activate = true
     let toolbar = qt.row([
             qt.label("wordmark", "Ject Workbench"),
             qt.stretch(qt.label("tagline", "Local Markdown notebook"), 1),
@@ -14,7 +19,8 @@ export fn main(labels=[], selected=-1, title="", body="", status="Ready · Selec
             qt.stretch(qt.column([
                 qt.label("search_caption", "Notebook"),
                 qt.input("search", "", "Search titles and notes"),
-                qt.stretch(qt.listbox("notes", labels, selected), 1)
+                qt.stretch(qt.listbox("notes", labels, selected), 1),
+                outline_heading, outline_list
             ]), 24),
             qt.stretch(qt.column([
                 qt.label("edit_caption", "Markdown editor"),
@@ -39,7 +45,8 @@ export fn main(labels=[], selected=-1, title="", body="", status="Ready · Selec
             {id: "menu-close", text: "&Close window", shortcut: "Ctrl+W"}
         ]},
         {title: "&Edit", items: [
-            {id: "menu-find", text: "&Find notes", shortcut: "Ctrl+F"}
+            {id: "menu-find", text: "&Find notes", shortcut: "Ctrl+F"},
+            {id: "menu-outline", text: "Toggle heading &outline", shortcut: "Ctrl+Shift+O"}
         ]}
     ]
     let message = qt.label("status", status)

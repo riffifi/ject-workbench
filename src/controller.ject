@@ -1,5 +1,6 @@
 import "./notes" as notes
 import "./status" as status
+import "./outline" as outline
 
 fn titles(rows)
     let labels = []
@@ -47,6 +48,7 @@ end
 
 export fn create(db, persist, import_markdown=nil, export_markdown=nil)
     let state = {db: db, rows: db.notes, id: nil, title: "", body: "", closing: false, picker: ""}
+    let panel = {open:false, body:nil, entries:[]}
     let stats = {body: "", saved: status.saved(false, false)}
     fn handle(event)
         let id = event.id
@@ -88,8 +90,22 @@ export fn create(db, persist, import_markdown=nil, export_markdown=nil)
                 return [{id: "status", text: "Could not export: " + to_string(err)}]
             end
         end
+        if kind == "activate" and id == "outline" and panel.open
+            if panel.body == values.body and event.index >= 0 and event.index < len(panel.entries)
+                return [{id:"body", line:panel.entries[event.index].line, focus:true}]
+            end
+            return []
+        end
         if kind == "action"
-            if id == "menu-import" and import_markdown != nil
+            if id == "menu-outline"
+                panel.open = not panel.open
+                if panel.open
+                    return [{id:"outline-heading", visible:true}, {id:"outline", visible:true, focus:true}]
+                end
+                panel.body = nil
+                panel.entries = []
+                return [{id:"outline-heading", visible:false}, {id:"outline", visible:false}, {id:"body", focus:true}]
+            elseif id == "menu-import" and import_markdown != nil
                 if dirty
                     return [{id: "status", text: "Save or discard your pending edits before importing."}]
                 elseif state.picker != "" or state.closing
@@ -192,6 +208,23 @@ export fn create(db, persist, import_markdown=nil, export_markdown=nil)
                     post_body = patch.text
                 end
             end
+        end
+        if panel.open and post_body != panel.body
+            panel.body = post_body
+            panel.entries = outline.headings(post_body)
+            let entries = outline.labels(panel.entries)
+            let caption = "Outline · Enter jumps"
+            if len(entries) == 0
+                caption = "Outline · No headings"
+            elseif len(entries) == 500
+                caption = "Outline · First 500 headings"
+            end
+            let selected = -1
+            if len(entries) > 0
+                selected = 0
+            end
+            patches.push({id:"outline-heading", text:caption})
+            patches.push({id:"outline", items:entries, selected:selected})
         end
         if post_body != stats.body
             stats.body = post_body
