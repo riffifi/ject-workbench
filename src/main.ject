@@ -14,11 +14,14 @@ if len(args) > 0 and args[0] == "--smoke"
 elseif len(args) > 0 and args[0] == "--capture"
     assert(len(args) == 2, "usage: ject run -- --capture OUTPUT.png")
     demo.capture(args[1])
+elseif len(args) > 0 and args[0] == "--workspace-smoke"
+    assert(len(args) == 2, "usage: ject run -- --workspace-smoke WORKSPACE.json")
+    launch([args[1]], true)
 else
     launch(args)
 end
 
-fn launch(args)
+fn launch(args, smoke=false)
     let path = "workbench-notes.json"
     if len(args) > 0
         path = args[0]
@@ -26,20 +29,42 @@ fn launch(args)
     let startup_error = ""
     let on_event = nil
     try
-        let db = storage.load(path)
-        on_event = controller.create(db, fn(next) -> storage.store(path, next), markdown.read, markdown.write_new)
+        # Acquire before inspecting the file. Both reads and atomic replacements
+        # must use the same canonical filename used to identify the lock.
+        let workspace = qt.lock_workspace(path)
+        let db = storage.load(workspace)
+        on_event = controller.create(db, fn(next) -> storage.store(workspace, next), markdown.read, markdown.write_new)
     catch err
         startup_error = "Unable to open workspace: " + to_string(err)
     end
 
     if startup_error != ""
-        qt.run({title: "Ject Workbench", width: 760, height: 180, body: qt.column([
+        if smoke
+            throw startup_error
+        end
+        qt.run({title: "Ject Workbench", width: 860, height: 180, body: qt.column([
             qt.label("error", startup_error),
-            qt.label("hint", "Your workspace file was not changed. Correct the file or launch with another path.")
+            qt.label("hint", "No changes were made. Close any other Workbench using this workspace, then try again.")
         ])}, stylesheet=theme.CSS)
+        throw startup_error
     else
         let spec = view.main()
         spec.confirm_close = true
-        qt.run(spec, on_event, stylesheet=theme.CSS)
+        if smoke
+            let ready = 0
+            fn smoke_event(event)
+                let patches = on_event(event)
+                if event.kind == "ready"
+                    ready += 1
+                    patches.push({action:"close"})
+                end
+                return patches
+            end
+            qt.run(spec, smoke_event, stylesheet=theme.CSS)
+            assert(ready == 1, "Workspace did not open")
+            print "Workspace opened and closed"
+        else
+            qt.run(spec, on_event, stylesheet=theme.CSS)
+        end
     end
 end

@@ -38,6 +38,11 @@ end
 # Hard-link a closed, private staging file to the destination. GNU ln -T,
 # without --force, never replaces a path (even a symlink or a raced creation).
 export fn write_new(path, body)
+    let extension = split(path.lower(), ".")
+    let n = len(extension)
+    if (n > 1 and extension[n - 1] == "jqt-lock") or (n > 2 and extension[n - 2] == "jqt-lock" and extension[n - 1] == "rmlock")
+        throw "Workspace lock sidecar names are reserved"
+    end
     let temp = system.run_process("mktemp", ["--", path + ".tmp.XXXXXXXX"], timeout_ms=5000)
     if not temp.success
         throw "Could not create a temporary file beside the export destination"
