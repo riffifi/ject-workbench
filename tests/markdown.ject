@@ -1,0 +1,41 @@
+import "../src/markdown" as markdown
+import "io" as io
+import "system" as system
+
+fn rejects(work)
+    let rejected = false
+    try
+        work()
+    catch _err
+        rejected = true
+    end
+    assert(rejected)
+end
+
+let temp = system.run_process("mktemp", ["-d"])
+assert(temp.success)
+let dir = temp.stdout.trim()
+try
+    let path = dir + "/my.note.MARKDOWN"
+    let text = "# Café 📝\r\n\r\n    indented\n"
+    assert(markdown.write_new(path, text))
+    assert(io.read_file(path) == text)
+    assert(markdown.read(path) == {title:"my.note", body:text})
+    rejects(fn() -> markdown.write_new(path, "replacement"))
+    assert(io.read_file(path) == text)
+    rejects(fn() -> markdown.write_new(dir, "should not create a nested file"))
+    assert(system.run_process("ln", ["-s", "--", dir + "/missing.md", dir + "/symlink.md"]).success)
+    rejects(fn() -> markdown.write_new(dir + "/symlink.md", "replacement"))
+    assert(not io.file_exists(dir + "/missing.md"))
+    assert(system.run_process("test", ["-L", dir + "/symlink.md"]).success)
+    io.write_file(dir + "/oversize.md", repeat("a", 262145))
+    rejects(fn() -> markdown.read(dir + "/oversize.md"))
+    io.write_bytes(dir + "/invalid.md", [255])
+    rejects(fn() -> markdown.read(dir + "/invalid.md"))
+    rejects(fn() -> markdown.read(dir))
+    assert(len(io.list_dir(dir)) == 4, "failed exports must not leave staging files")
+catch err
+    io.remove_dir(dir, true)
+    throw err
+end
+io.remove_dir(dir, true)

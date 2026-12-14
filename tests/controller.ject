@@ -66,3 +66,47 @@ assert("Kept" in menu(decide("cancel", "Draft", "# Menu"))[0].text)
 assert(menu(e("menu-save", "action", "Draft", "# Menu"))[2].text == "Saved to workspace")
 assert(from_menu[0].notes[0].body == "# Menu")
 assert(menu(e("menu-new", "action", "Draft", "# Menu"))[4].text == "New note")
+
+let notebook_writes = []
+let exports = []
+fn store_exchange(db)
+    notebook_writes.push(db)
+end
+fn read_exchange(path)
+    if path == "/failure.md"
+        throw "read failed"
+    end
+    return {title:"Imported", body:"# Markdown"}
+end
+fn write_exchange(path, body)
+    if path == "/existing.md"
+        throw "destination exists"
+    end
+    exports.push({path:path, body:body})
+end
+let exchange = controller.create(notes.empty(), store_exchange, read_exchange, write_exchange)
+fn picker(id, accepted, path, title="", body="")
+    return {kind:"file-dialog", id:id, accepted:accepted, text:path,
+            values:{title:title, body:body, search:""}}
+end
+assert("before importing" in exchange(e("menu-import", "action", "Unsaved", ""))[0].text)
+assert(exchange(e("menu-import", "action", "", ""))[0].mode == "open")
+assert(exchange(picker("export-markdown", true, "/wrong.md")) == [])
+assert(exchange(picker("import-markdown", false, "")) == [])
+assert(exchange(e("menu-import", "action", "", ""))[0].id == "import-markdown")
+assert("Could not import" in exchange(picker("import-markdown", true, "/failure.md"))[0].text)
+exchange(e("menu-import", "action", "", ""))
+assert("before importing" in exchange(picker("import-markdown", true, "/draft.md", "Unexpected edit"))[0].text)
+exchange(e("menu-import", "action", "", ""))
+let draft = exchange(picker("import-markdown", true, "/draft.md"))
+assert(draft[1].text == "Imported" and draft[2].text == "# Markdown")
+assert(len(notebook_writes) == 0)
+assert(exchange(e("", "close-request", "Imported", "# Markdown"))[0].action == "confirm")
+exchange(decide("cancel", "Imported", "# Markdown"))
+let export_picker = exchange(e("menu-export", "action", "Imported", "# Draft"))[0]
+assert(export_picker.mode == "save" and export_picker.suffix == "md")
+assert(exchange(picker("export-markdown", true, "/copy.md", "Imported", "# Draft"))[0].text == "Exported Markdown · Notebook unchanged")
+assert(exports == [{path:"/copy.md", body:"# Draft"}] and len(notebook_writes) == 0)
+exchange(e("menu-export", "action", "Imported", "# Draft"))
+assert("Could not export" in exchange(picker("export-markdown", true, "/existing.md", "Imported", "# Draft"))[0].text)
+assert(len(exports) == 1 and len(notebook_writes) == 0)
