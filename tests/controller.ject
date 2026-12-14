@@ -152,3 +152,30 @@ let thrown_stats = controller.create(notes.empty(), fail)
 let save_error_stats = thrown_stats(e("save", "click", "Draft", "Unsaved note"))
 assert(label_patch(save_error_stats, "saved-status") == "● Unsaved edits")
 assert("Could not save" in label_patch(save_error_stats, "status"))
+
+let outline_saves = []
+fn outline_save(db)
+    outline_saves.push(db)
+end
+let nav = controller.create(notes.empty(), outline_save)
+let draft_body = "# Intro\r\n\r\n## Repeat\r\n\r\n## Repeat"
+let hidden_edit = nav(e("body", "change", "Draft", draft_body))
+for p in hidden_edit
+    assert(not has_key(p, "id") or p.id != "outline")
+end
+let opened_outline = nav(e("menu-outline", "action", "Draft", draft_body))
+assert(opened_outline[1] == {id:"outline", visible:true, focus:true})
+assert(opened_outline[3].items[1] != opened_outline[3].items[2])
+assert(nav(e("outline", "activate", "Draft", draft_body, "", 2)) == [{id:"body", line:5, focus:true}])
+assert(len(outline_saves) == 0)
+assert(nav(e("outline", "activate", "Draft", draft_body, "", 300)) == [])
+let moved = "# Prefix\n\n" + draft_body
+let stale = nav(e("outline", "activate", "Draft", moved, "", 2))
+for p in stale
+    assert(not has_key(p, "line"))
+end
+assert(nav(e("outline", "activate", "Draft", moved, "", 3)) == [{id:"body", line:7, focus:true}])
+assert(nav(e("menu-outline", "action", "Draft", moved))[1] == {id:"outline", visible:false})
+assert(nav(e("outline", "activate", "Draft", moved, "", 0)) == [])
+assert(nav(e("", "close-request", "Draft", moved))[0].action == "confirm")
+assert(len(outline_saves) == 0)

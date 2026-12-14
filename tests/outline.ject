@@ -1,0 +1,16 @@
+import "../src/outline" as outline
+
+assert(outline.headings("") == [])
+assert(outline.headings("a # b\n###nonheading\n####### too many\n    # indented code\n\t# tab code") == [])
+let headings = outline.headings("# Travel café ###\r\n\rOutline with unicode 夜\r===\r\n  ## Duplicate\n\n## Duplicate")
+assert(headings == [{line:1, level:1, text:"Travel café"}, {line:3, level:1, text:"Outline with unicode 夜"},
+                    {line:5, level:2, text:"Duplicate"}, {line:7, level:2, text:"Duplicate"}])
+assert(outline.labels(headings)[2] != outline.labels(headings)[3])
+assert(outline.headings("Section\n---\n\n###") == [{line:1,level:2,text:"Section"},{line:4,level:3,text:""}])
+let b = "`"
+let fenced = repeat(b, 4) + "sh\n# hidden\n" + repeat(b, 3) + "\n## still hidden\n" + repeat(b, 4) +
+             " trailing\n### still hidden\n" + repeat(b, 5) + " \n# outside"
+assert(outline.headings(fenced) == [{line:8, level:1, text:"outside"}])
+assert(outline.headings("~~~ python\n# one\n~~~~\n## two\n~~~\n### three") == [{line:4,level:2,text:"two"}])
+assert(outline.headings(" > # quote\n# plain") == [{line:2,level:1,text:"plain"}])
+assert(len(outline.headings(repeat("# section\n", 600))) == 500)
