@@ -24,6 +24,8 @@ try
     rejects(fn() -> markdown.write_new(path, "replacement"))
     assert(io.read_file(path) == text)
     rejects(fn() -> markdown.write_new(dir, "should not create a nested file"))
+    rejects(fn() -> markdown.write_new(dir + "/other.json.JQT-LOCK", "reserved"))
+    rejects(fn() -> markdown.write_new(dir + "/other.json.JQT-LOCK.RMLOCK", "reserved"))
     assert(system.run_process("ln", ["-s", "--", dir + "/missing.md", dir + "/symlink.md"]).success)
     rejects(fn() -> markdown.write_new(dir + "/symlink.md", "replacement"))
     assert(not io.file_exists(dir + "/missing.md"))
